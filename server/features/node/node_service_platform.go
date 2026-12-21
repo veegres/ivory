@@ -91,7 +91,12 @@ func (s *Service) PlatformSystemLogs(r PlatformLogsRequest, subscriberID job.Sub
 		send(job.Message{Type: job.SERVER, Message: err.Error()})
 		return
 	}
-	s.streamCommand(plugin.Logs(conn, r.Path, r.Tail, r.Follow), subscriberID, close, send)
+	command, err := plugin.Logs(conn, r.Path, r.Tail, r.Follow)
+	if err != nil {
+		send(job.Message{Type: job.SERVER, Message: err.Error()})
+		return
+	}
+	s.streamCommand(command, subscriberID, close, send)
 }
 
 func (s *Service) PlatformContainerStop(r PlatformActionRequest) ([]string, error) {
@@ -99,7 +104,7 @@ func (s *Service) PlatformContainerStop(r PlatformActionRequest) ([]string, erro
 	if err != nil {
 		return nil, err
 	}
-	return s.executeCommand(plugin.StopContainer(conn, r.Name))
+	return s.executePlatformCommand(plugin.StopContainer(conn, r.Name))
 }
 
 func (s *Service) PlatformContainerRestart(r PlatformActionRequest) ([]string, error) {
@@ -107,7 +112,7 @@ func (s *Service) PlatformContainerRestart(r PlatformActionRequest) ([]string, e
 	if err != nil {
 		return nil, err
 	}
-	return s.executeCommand(plugin.RestartContainer(conn, r.Name))
+	return s.executePlatformCommand(plugin.RestartContainer(conn, r.Name))
 }
 
 func (s *Service) PlatformContainerStart(r PlatformActionRequest) ([]string, error) {
@@ -115,7 +120,7 @@ func (s *Service) PlatformContainerStart(r PlatformActionRequest) ([]string, err
 	if err != nil {
 		return nil, err
 	}
-	return s.executeCommand(plugin.StartContainer(conn, r.Name))
+	return s.executePlatformCommand(plugin.StartContainer(conn, r.Name))
 }
 
 func (s *Service) PlatformContainerUp(r PlatformUpRequest) ([]string, error) {
@@ -136,7 +141,7 @@ func (s *Service) PlatformContainerUp(r PlatformUpRequest) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	logs, err := s.executeCommand(plugin.UpContainer(conn, command))
+	logs, err := s.executePlatformCommand(plugin.UpContainer(conn, command))
 	if err != nil {
 		return logs, fmt.Errorf("%w: %w", ErrCommandFailed, err)
 	}
@@ -162,7 +167,7 @@ func (s *Service) execContainerCommand(plugin platform.Plugin, conn platform.Con
 	if err != nil {
 		return nil, err
 	}
-	return s.executeCommand(plugin.ExecContainer(conn, name, command))
+	return s.executePlatformCommand(plugin.ExecContainer(conn, name, command))
 }
 
 func resolveCommand(template string, values keeper.Values) ([]string, error) {
@@ -205,8 +210,8 @@ func (s *Service) PlatformContainerDown(r PlatformActionRequest) ([]string, erro
 	if err != nil {
 		return nil, err
 	}
-	stopLogs, _ := s.executeCommand(plugin.StopContainer(conn, r.Name))
-	downLogs, err := s.executeCommand(plugin.DownContainer(conn, r.Name))
+	stopLogs, _ := s.executePlatformCommand(plugin.StopContainer(conn, r.Name))
+	downLogs, err := s.executePlatformCommand(plugin.DownContainer(conn, r.Name))
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +223,7 @@ func (s *Service) PlatformContainerList(c PlatformVaultConnection) ([]string, er
 	if err != nil {
 		return nil, err
 	}
-	return s.executeCommand(plugin.ListContainer(conn))
+	return s.executePlatformCommand(plugin.ListContainer(conn))
 }
 
 func (s *Service) PlatformContainerMetrics(r PlatformActionRequest) (*PlatformMetricsResponse, error) {
@@ -251,7 +256,12 @@ func (s *Service) PlatformContainerLogs(r PlatformLogsRequest, subscriberID job.
 		send(job.Message{Type: job.SERVER, Message: err.Error()})
 		return
 	}
-	s.streamCommand(plugin.LogsContainer(conn, r.Path, r.Tail, r.Follow), subscriberID, close, send)
+	command, err := plugin.LogsContainer(conn, r.Path, r.Tail, r.Follow)
+	if err != nil {
+		send(job.Message{Type: job.SERVER, Message: err.Error()})
+		return
+	}
+	s.streamCommand(command, subscriberID, close, send)
 }
 
 func (s *Service) streamCommand(cmd console.Command, subscriberID job.SubscriberID, close <-chan struct{}, send func(event job.Message)) {
@@ -265,4 +275,11 @@ func (s *Service) streamCommand(cmd console.Command, subscriberID job.Subscriber
 
 func (s *Service) executeCommand(cmd console.Command) ([]string, error) {
 	return cmd.Execute()
+}
+
+func (s *Service) executePlatformCommand(cmd console.Command, err error) ([]string, error) {
+	if err != nil {
+		return nil, err
+	}
+	return s.executeCommand(cmd)
 }

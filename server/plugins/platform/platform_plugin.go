@@ -47,7 +47,7 @@ type System interface {
 	// key-based SSH access.
 	CopyId(connection Connection, publicKey string) error
 	// Logs streams (or dumps, if follow is false) the file at path.
-	Logs(connection Connection, path string, tail int, follow bool) console.Command
+	Logs(connection Connection, path string, tail int, follow bool) (console.Command, error)
 	// Processes lists the node's running processes.
 	Processes(connection Connection) ([]Process, error)
 	// Info returns a list of arbitrary platform-reported details about the
@@ -60,27 +60,27 @@ type System interface {
 // container on the node.
 type Container interface {
 	// ListContainer lists every deployed container on the node.
-	ListContainer(connection Connection) console.Command
+	ListContainer(connection Connection) (console.Command, error)
 	// UpContainer runs the deployment command as written by the user, already
 	// split by SplitCommand and already interpolated. The plugin does not
 	// reinterpret it: the container's name, image and startup command are all
 	// whatever the command itself says, so what runs is what the user read on
 	// screen.
-	UpContainer(connection Connection, command []string) console.Command
+	UpContainer(connection Connection, command []string) (console.Command, error)
 	// DownContainer removes the named container.
-	DownContainer(connection Connection, name string) console.Command
+	DownContainer(connection Connection, name string) (console.Command, error)
 	// StartContainer starts an existing, stopped container.
-	StartContainer(connection Connection, name string) console.Command
+	StartContainer(connection Connection, name string) (console.Command, error)
 	// StopContainer stops a running container without removing it.
-	StopContainer(connection Connection, name string) console.Command
+	StopContainer(connection Connection, name string) (console.Command, error)
 	// RestartContainer restarts a container.
-	RestartContainer(connection Connection, name string) console.Command
+	RestartContainer(connection Connection, name string) (console.Command, error)
 	// ExecContainer runs an already-split, already-interpolated command inside
 	// the named running container.
-	ExecContainer(connection Connection, name string, command []string) console.Command
+	ExecContainer(connection Connection, name string, command []string) (console.Command, error)
 	// LogsContainer streams (or dumps, if follow is false) the named
 	// container's logs.
-	LogsContainer(connection Connection, name string, tail int, follow bool) console.Command
+	LogsContainer(connection Connection, name string, tail int, follow bool) (console.Command, error)
 	// MetricsContainer returns the named container's current CPU/memory/network usage.
 	MetricsContainer(connection Connection, name string) (*Metrics, error)
 	// InspectContainer returns the named container's lifecycle state and how it

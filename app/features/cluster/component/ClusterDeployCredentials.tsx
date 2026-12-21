@@ -31,12 +31,11 @@ const ModeOptions: { [key in CredentialMode]: {tooltip: string, icon: ReactEleme
 }
 
 type Props = {
-    type: VaultType,
+    type: VaultType[],
     label: string,
     mode: CredentialMode,
     credential: Credential,
     vaultId?: string,
-    vaultTypes?: VaultType[],
     locked?: boolean,
     optional?: boolean,
     showErrors: boolean,
@@ -46,7 +45,7 @@ type Props = {
 }
 
 export function ClusterDeployCredentials(props: Props) {
-    const {type, label, mode, credential, vaultId, vaultTypes, locked = false, optional = false, showErrors} = props
+    const {type, label, mode, credential, vaultId, locked = false, optional = false, showErrors} = props
     const {onModeChange, onCredentialChange, onVaultChange} = props
 
     return (
@@ -106,7 +105,7 @@ export function ClusterDeployCredentials(props: Props) {
     function renderVault() {
         return (
             <ClusterOptionsVault
-                type={vaultTypes ?? [type]}
+                type={type}
                 label={"Vault Entry"}
                 selected={vaultId}
                 username={locked ? credential.username : undefined}
@@ -121,7 +120,7 @@ export function ClusterDeployCredentials(props: Props) {
     }
 
     function handleModeChange(next: CredentialMode) {
-        if (next !== "vault") onVaultChange(type, undefined)
+        if (next !== "vault") onVaultChange(type[0], undefined)
         onModeChange(next)
     }
 

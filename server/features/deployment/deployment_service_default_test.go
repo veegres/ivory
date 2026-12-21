@@ -418,7 +418,11 @@ func TestDefaultsProduceRunnableCommands(t *testing.T) {
 				for j, argument := range args {
 					args[j] = keeper.Interpolate(argument, values)
 				}
-				got := adapter.UpContainer(platform.Connection{}, args).(*ssh.Command).Command
+				commandResult, err := adapter.UpContainer(platform.Connection{}, args)
+				if err != nil {
+					t.Fatalf("failed to build command: %v", err)
+				}
+				got := commandResult.(*ssh.Command).Command
 				if !strings.HasPrefix(got, "docker run -d") {
 					t.Errorf("command %d does not run a container: %q", i, got)
 				}

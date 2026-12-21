@@ -112,12 +112,12 @@ func (r *recordingPlatform) CopyId(platform.Connection, string) error {
 	return nil
 }
 
-func (r *recordingPlatform) StopContainer(platform.Connection, string) console.Command {
-	return recordingCommand{name: "stop", calls: &r.calls}
+func (r *recordingPlatform) StopContainer(platform.Connection, string) (console.Command, error) {
+	return recordingCommand{name: "stop", calls: &r.calls}, nil
 }
 
-func (r *recordingPlatform) DownContainer(platform.Connection, string) console.Command {
-	return recordingCommand{name: "rm", calls: &r.calls}
+func (r *recordingPlatform) DownContainer(platform.Connection, string) (console.Command, error) {
+	return recordingCommand{name: "rm", calls: &r.calls}, nil
 }
 
 func (r *recordingPlatform) InspectContainer(_ platform.Connection, name string) (*platform.ContainerInspect, error) {
