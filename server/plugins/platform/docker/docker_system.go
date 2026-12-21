@@ -117,12 +117,9 @@ func (p *Plugin) execute(connection platform.Connection, command string) ([]stri
 	return p.command(connection, command).Execute()
 }
 
-func (p *Plugin) mapToSshCommand(conn platform.Connection) (ssh.Connection, error) {
+func (p *Plugin) mapToSshCommand(conn platform.Connection) ssh.Connection {
 	var prvKey *ed25519.PrivateKey
 	if len(conn.PrivateKey) > 0 {
-		if len(conn.PrivateKey) != ed25519.PrivateKeySize {
-			return ssh.Connection{}, ssh.ErrInvalidPrivateKey
-		}
 		pk := ed25519.PrivateKey(conn.PrivateKey)
 		prvKey = &pk
 	}
@@ -132,15 +129,11 @@ func (p *Plugin) mapToSshCommand(conn platform.Connection) (ssh.Connection, erro
 		Username:   conn.Username,
 		Password:   conn.Password,
 		PrivateKey: prvKey,
-	}, nil
+	}
 }
 
 func (p *Plugin) command(connection platform.Connection, command string) *ssh.Command {
-	sshConnection, err := p.mapToSshCommand(connection)
-	if err != nil {
-		return ssh.NewErrorCommand(err)
-	}
-	return p.sshClient.Command(sshConnection, command)
+	return p.sshClient.Command(p.mapToSshCommand(connection), command)
 }
 
 func shellQuote(value string) string {
