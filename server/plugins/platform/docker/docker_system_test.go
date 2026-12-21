@@ -33,9 +33,9 @@ func TestMapToSshCommandRejectsWrongLengthPrivateKey(t *testing.T) {
 		t.Fatalf("expected a correctly sized key to map, got %v", err)
 	}
 
-	_, err = adapter.Logs(platform.Connection{PrivateKey: []byte("short")}, "/tmp/app.log", 10, false)
-	if !errors.Is(err, ssh.ErrInvalidPrivateKey) {
-		t.Fatalf("expected Logs to reject an invalid key immediately, got %v", err)
+	command := adapter.Logs(platform.Connection{PrivateKey: []byte("short")}, "/tmp/app.log", 10, false).(*ssh.Command)
+	if _, err := command.Start(); !errors.Is(err, ssh.ErrInvalidPrivateKey) {
+		t.Fatalf("expected streamed log command to report ErrInvalidPrivateKey, got %v", err)
 	}
 }
 
@@ -188,14 +188,10 @@ func TestLogsQuotesShellArguments(t *testing.T) {
 	adapter := NewPlugin(ssh.NewClient())
 	connection := platform.Connection{}
 
-	command, err := adapter.Logs(connection, `/tmp/app; rm -rf /`, 10, false)
-	if err != nil {
-		t.Fatalf("expected logs command, got %v", err)
-	}
-	got := command.(*ssh.Command).Command
+	command := adapter.Logs(connection, `/tmp/app; rm -rf /`, 10, false).(*ssh.Command).Command
 	expected := `tail -n 10 -- '/tmp/app; rm -rf /'`
-	if got != expected {
-		t.Fatalf("expected %q, got %q", expected, got)
+	if command != expected {
+		t.Fatalf("expected %q, got %q", expected, command)
 	}
 }
 

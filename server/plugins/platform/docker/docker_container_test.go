@@ -2,7 +2,6 @@ package docker
 
 import (
 	"errors"
-	"ivory/clients/console"
 	"ivory/clients/console/ssh"
 	"ivory/plugins/platform"
 	"math"
@@ -10,20 +9,6 @@ import (
 	"testing"
 	"time"
 )
-
-func requireCommand(t *testing.T, command console.Command, err error) *ssh.Command {
-	t.Helper()
-	if err != nil {
-		t.Fatalf("expected command, got %v", err)
-	}
-	return command.(*ssh.Command)
-}
-
-func mustCommand(t *testing.T, build func() (console.Command, error)) string {
-	t.Helper()
-	command, err := build()
-	return requireCommand(t, command, err).Command
-}
 
 // TestUpContainerRunsTheCommandAsWritten covers what the deployment model
 // rests on: the command the user reads is the command that runs. Readability
@@ -97,8 +82,7 @@ exec docker-entrypoint.sh postgres
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			command, err := adapter.UpContainer(connection, platform.SplitCommand(test.command))
-			got := requireCommand(t, command, err).Command
+			got := adapter.UpContainer(connection, platform.SplitCommand(test.command)).(*ssh.Command).Command
 			if got != test.expected {
 				t.Fatalf("expected %q, got %q", test.expected, got)
 			}
@@ -117,52 +101,38 @@ func TestContainerCommandsQuoteShellArguments(t *testing.T) {
 		expected string
 	}{
 		{
-			name: "up re-quotes an argument holding shell metacharacters",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.UpContainer(connection, platform.SplitCommand(`docker run -d --name "foo; rm -rf /" postgres:16`))
-			}),
+			name:     "up re-quotes an argument holding shell metacharacters",
+			command:  adapter.UpContainer(connection, platform.SplitCommand(`docker run -d --name "foo; rm -rf /" postgres:16`)).(*ssh.Command).Command,
 			expected: `docker run -d --name 'foo; rm -rf /' postgres:16`,
 		},
 		{
-			name: "down quotes name",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.DownContainer(connection, name)
-			}),
+			name:     "down quotes name",
+			command:  adapter.DownContainer(connection, name).(*ssh.Command).Command,
 			expected: `docker rm -- 'foo; rm -rf /'`,
 		},
 		{
-			name: "start quotes name",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.StartContainer(connection, name)
-			}),
+			name:     "start quotes name",
+			command:  adapter.StartContainer(connection, name).(*ssh.Command).Command,
 			expected: `docker start -- 'foo; rm -rf /'`,
 		},
 		{
-			name: "stop quotes name",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.StopContainer(connection, name)
-			}),
+			name:     "stop quotes name",
+			command:  adapter.StopContainer(connection, name).(*ssh.Command).Command,
 			expected: `docker stop -- 'foo; rm -rf /'`,
 		},
 		{
-			name: "restart quotes name",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.RestartContainer(connection, name)
-			}),
+			name:     "restart quotes name",
+			command:  adapter.RestartContainer(connection, name).(*ssh.Command).Command,
 			expected: `docker restart -- 'foo; rm -rf /'`,
 		},
 		{
-			name: "container logs quotes name",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.LogsContainer(connection, name, 50, true)
-			}),
+			name:     "container logs quotes name",
+			command:  adapter.LogsContainer(connection, name, 50, true).(*ssh.Command).Command,
 			expected: `docker logs --tail 50 --follow -- 'foo; rm -rf /'`,
 		},
 		{
-			name: "exec quotes name and command fields",
-			command: mustCommand(t, func() (console.Command, error) {
-				return adapter.ExecContainer(connection, name, platform.SplitCommand(`etcdctl user add 'root:se cret'`))
-			}),
+			name:     "exec quotes name and command fields",
+			command:  adapter.ExecContainer(connection, name, platform.SplitCommand(`etcdctl user add 'root:se cret'`)).(*ssh.Command).Command,
 			expected: `docker exec -- 'foo; rm -rf /' etcdctl user add 'root:se cret'`,
 		},
 	}
@@ -201,16 +171,14 @@ func TestSplitCommandKeepsAValueInsideItsArgument(t *testing.T) {
 		{
 			name: "run keeps the value in one argument",
 			run: func() string {
-				command, err := adapter.UpContainer(connection, fill(platform.SplitCommand(`docker run -d -e P="{{dbPass}}" img`)))
-				return requireCommand(t, command, err).Command
+				return adapter.UpContainer(connection, fill(platform.SplitCommand(`docker run -d -e P="{{dbPass}}" img`))).(*ssh.Command).Command
 			},
 			expected: `docker run -d -e 'P=it'\''s a "test" \ $HOME ` + "`id`" + `' img`,
 		},
 		{
 			name: "exec keeps the value in one argument",
 			run: func() string {
-				command, err := adapter.ExecContainer(connection, "n1", fill(platform.SplitCommand(`etcdctl user add root:{{dbPass}}`)))
-				return requireCommand(t, command, err).Command
+				return adapter.ExecContainer(connection, "n1", fill(platform.SplitCommand(`etcdctl user add root:{{dbPass}}`))).(*ssh.Command).Command
 			},
 			expected: `docker exec -- 'n1' etcdctl user add 'root:it'\''s a "test" \ $HOME ` + "`id`" + `'`,
 		},
@@ -236,8 +204,7 @@ func TestExecContainerKeepsAuthorBackslashInSingleQuotedSpan(t *testing.T) {
 	connection := platform.Connection{}
 
 	command := `sh -c 'mongosh --eval "rs.initiate({_id: \"rs0\"})"'`
-	commandResult, err := adapter.ExecContainer(connection, "n1", platform.SplitCommand(command))
-	got := requireCommand(t, commandResult, err).Command
+	got := adapter.ExecContainer(connection, "n1", platform.SplitCommand(command)).(*ssh.Command).Command
 	expected := `docker exec -- 'n1' sh -c 'mongosh --eval "rs.initiate({_id: \"rs0\"})"'`
 	if got != expected {
 		t.Fatalf("expected %q, got %q", expected, got)

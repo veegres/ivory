@@ -46,9 +46,10 @@ type Command struct {
 	JobPersist   bool
 	JobKeepAlive bool
 
-	client  *ssh.Client
-	session *ssh.Session
-	Dial    func(network, addr string, config *ssh.ClientConfig) (*ssh.Client, error)
+	client   *ssh.Client
+	session  *ssh.Session
+	Dial     func(network, addr string, config *ssh.ClientConfig) (*ssh.Client, error)
+	startErr error
 }
 
 // Id hashes the command rather than embedding it, exactly as its shell
@@ -71,7 +72,15 @@ func (c *Command) KeepAlive() bool {
 	return c.JobKeepAlive
 }
 
+// NewErrorCommand reports err when the job stream starts the command.
+func NewErrorCommand(err error) *Command {
+	return &Command{startErr: err}
+}
+
 func (c *Command) Start() (io.Reader, error) {
+	if c.startErr != nil {
+		return nil, c.startErr
+	}
 	if c.PrivateKey != nil && len(*c.PrivateKey) != ed25519.PrivateKeySize {
 		return nil, ErrInvalidPrivateKey
 	}
