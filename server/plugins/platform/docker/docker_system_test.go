@@ -9,28 +9,24 @@ import (
 	"testing"
 )
 
-func TestMapToSshCommandRejectsWrongLengthPrivateKey(t *testing.T) {
+func TestMapToSshCommandDefersPrivateKeyValidationToStart(t *testing.T) {
 	adapter := NewPlugin(ssh.NewClient())
 
-	passwordConnection, err := adapter.mapToSshCommand(platform.Connection{
+	passwordConnection := adapter.mapToSshCommand(platform.Connection{
 		Username: "root",
 		Password: "ssh-password",
 	})
-	if err != nil {
-		t.Fatalf("expected password authentication to map, got %v", err)
-	}
 	if passwordConnection.Username != "root" || passwordConnection.Password != "ssh-password" || passwordConnection.PrivateKey != nil {
 		t.Fatalf("expected password-only SSH credentials, got %+v", passwordConnection)
 	}
 
-	_, err = adapter.mapToSshCommand(platform.Connection{PrivateKey: []byte("short")})
-	if !errors.Is(err, ssh.ErrInvalidPrivateKey) {
-		t.Fatalf("expected ErrInvalidPrivateKey, got %v", err)
+	invalidKeyConnection := adapter.mapToSshCommand(platform.Connection{PrivateKey: []byte("short")})
+	if invalidKeyConnection.PrivateKey == nil || len(*invalidKeyConnection.PrivateKey) != len("short") {
+		t.Fatal("expected mapping to preserve the malformed key for Start to validate")
 	}
-
-	_, err = adapter.mapToSshCommand(platform.Connection{PrivateKey: make([]byte, ed25519.PrivateKeySize)})
-	if err != nil {
-		t.Fatalf("expected a correctly sized key to map, got %v", err)
+	validKeyConnection := adapter.mapToSshCommand(platform.Connection{PrivateKey: make([]byte, ed25519.PrivateKeySize)})
+	if validKeyConnection.PrivateKey == nil || len(*validKeyConnection.PrivateKey) != ed25519.PrivateKeySize {
+		t.Fatal("expected mapping to preserve a correctly sized key")
 	}
 
 	command := adapter.Logs(platform.Connection{PrivateKey: []byte("short")}, "/tmp/app.log", 10, false).(*ssh.Command)
