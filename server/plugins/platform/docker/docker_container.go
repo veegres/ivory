@@ -59,7 +59,7 @@ var byteSizeUnits = map[string]float64{
 	"TIB": 1024 * 1024 * 1024 * 1024,
 }
 
-func (p *Plugin) ListContainer(connection platform.Connection) console.Command {
+func (p *Plugin) ListContainer(connection platform.Connection) (console.Command, error) {
 	return p.command(connection, "docker ps -a")
 }
 
@@ -67,7 +67,7 @@ func (p *Plugin) ListContainer(connection platform.Connection) console.Command {
 // Ivory's, exactly as it is for every other method here: this deploys a
 // container and nothing else, so taking the executable from the command text
 // would make it a remote shell that happens to be called UpContainer.
-func (p *Plugin) UpContainer(connection platform.Connection, command []string) console.Command {
+func (p *Plugin) UpContainer(connection platform.Connection, command []string) (console.Command, error) {
 	return p.command(connection, strings.Join(quoteFields(normalizeRun(command)), " "))
 }
 
@@ -84,29 +84,29 @@ func normalizeRun(command []string) []string {
 	return append([]string{"docker", "run"}, command...)
 }
 
-func (p *Plugin) DownContainer(connection platform.Connection, name string) console.Command {
+func (p *Plugin) DownContainer(connection platform.Connection, name string) (console.Command, error) {
 	return p.command(connection, "docker rm -- "+shellQuote(name))
 }
 
-func (p *Plugin) StartContainer(connection platform.Connection, name string) console.Command {
+func (p *Plugin) StartContainer(connection platform.Connection, name string) (console.Command, error) {
 	return p.command(connection, "docker start -- "+shellQuote(name))
 }
 
-func (p *Plugin) StopContainer(connection platform.Connection, name string) console.Command {
+func (p *Plugin) StopContainer(connection platform.Connection, name string) (console.Command, error) {
 	return p.command(connection, "docker stop -- "+shellQuote(name))
 }
 
-func (p *Plugin) RestartContainer(connection platform.Connection, name string) console.Command {
+func (p *Plugin) RestartContainer(connection platform.Connection, name string) (console.Command, error) {
 	return p.command(connection, "docker restart -- "+shellQuote(name))
 }
 
-func (p *Plugin) ExecContainer(connection platform.Connection, name string, command []string) console.Command {
+func (p *Plugin) ExecContainer(connection platform.Connection, name string, command []string) (console.Command, error) {
 	parts := []string{"docker", "exec", "--", shellQuote(name)}
 	parts = append(parts, quoteFields(command)...)
 	return p.command(connection, strings.Join(parts, " "))
 }
 
-func (p *Plugin) LogsContainer(connection platform.Connection, name string, tail int, follow bool) console.Command {
+func (p *Plugin) LogsContainer(connection platform.Connection, name string, tail int, follow bool) (console.Command, error) {
 	commandStr := "docker logs "
 	if tail > 0 {
 		commandStr += "--tail " + strconv.Itoa(tail) + " "
@@ -115,9 +115,12 @@ func (p *Plugin) LogsContainer(connection platform.Connection, name string, tail
 		commandStr += "--follow "
 	}
 	commandStr += "-- " + shellQuote(name)
-	command := p.command(connection, commandStr)
+	command, err := p.command(connection, commandStr)
+	if err != nil {
+		return nil, err
+	}
 	command.JobKeepAlive = false
-	return command
+	return command, nil
 }
 
 func (p *Plugin) MetricsContainer(connection platform.Connection, name string) (*platform.Metrics, error) {

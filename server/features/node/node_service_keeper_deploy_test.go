@@ -275,18 +275,18 @@ type deployPlatform struct {
 	postFails bool
 }
 
-func (p *deployPlatform) UpContainer(platform.Connection, []string) console.Command {
+func (p *deployPlatform) UpContainer(platform.Connection, []string) (console.Command, error) {
 	if p.upFails {
-		return failingCommand{recordingCommand{name: "run", calls: &p.calls}}
+		return failingCommand{recordingCommand{name: "run", calls: &p.calls}}, nil
 	}
-	return recordingCommand{name: "run", calls: &p.calls}
+	return recordingCommand{name: "run", calls: &p.calls}, nil
 }
 
-func (p *deployPlatform) ExecContainer(platform.Connection, string, []string) console.Command {
+func (p *deployPlatform) ExecContainer(platform.Connection, string, []string) (console.Command, error) {
 	if p.postFails {
-		return failingCommand{recordingCommand{name: "exec", calls: &p.calls}}
+		return failingCommand{recordingCommand{name: "exec", calls: &p.calls}}, nil
 	}
-	return recordingCommand{name: "exec", calls: &p.calls}
+	return recordingCommand{name: "exec", calls: &p.calls}, nil
 }
 
 // TestService_KeeperDeployReportsEachStep pins what PostNodeKeeperDeploy

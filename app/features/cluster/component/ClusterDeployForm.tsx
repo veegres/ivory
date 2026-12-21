@@ -197,12 +197,11 @@ export function ClusterDeployForm(props: Props) {
     function renderSshCredentials() {
         return (
             <ClusterDeployCredentials
-                type={VaultType.SSH_KEY}
+                type={[VaultType.SSH_KEY, VaultType.SSH_PASSWORD]}
                 label={"SSH"}
                 mode={sshMode}
                 credential={sshCred}
                 vaultId={options.vaults.sshVaultId}
-                vaultTypes={[VaultType.SSH_KEY, VaultType.SSH_PASSWORD]}
                 showErrors={submitted}
                 onModeChange={setSshMode}
                 onCredentialChange={setSshCred}
@@ -216,7 +215,7 @@ export function ClusterDeployForm(props: Props) {
     function renderKeeperCredentials() {
         return (
             <ClusterDeployCredentials
-                type={VaultType.KEEPER_PASSWORD}
+                type={[VaultType.KEEPER_PASSWORD]}
                 label={"Keeper"}
                 mode={keeperMode}
                 credential={keeperCred}
@@ -234,7 +233,7 @@ export function ClusterDeployForm(props: Props) {
     function renderDbCredentials() {
         return (
             <ClusterDeployCredentials
-                type={VaultType.DATABASE_PASSWORD}
+                type={[VaultType.DATABASE_PASSWORD]}
                 label={"Database"}
                 mode={dbMode}
                 credential={dbCred}

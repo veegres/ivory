@@ -83,7 +83,7 @@ func (p *Plugin) CopyId(connection platform.Connection, publicKey string) error 
 	return err
 }
 
-func (p *Plugin) Logs(connection platform.Connection, filePath string, tail int, follow bool) console.Command {
+func (p *Plugin) Logs(connection platform.Connection, filePath string, tail int, follow bool) (console.Command, error) {
 	commandStr := "tail "
 	if tail > 0 {
 		commandStr += "-n " + strconv.Itoa(tail) + " "
@@ -92,9 +92,12 @@ func (p *Plugin) Logs(connection platform.Connection, filePath string, tail int,
 		commandStr += "-f "
 	}
 	commandStr += "-- " + shellQuote(filePath)
-	command := p.command(connection, commandStr)
+	command, err := p.command(connection, commandStr)
+	if err != nil {
+		return nil, err
+	}
 	command.JobKeepAlive = false
-	return command
+	return command, nil
 }
 
 func (p *Plugin) Processes(connection platform.Connection) ([]platform.Process, error) {
@@ -114,7 +117,11 @@ func (p *Plugin) Info(connection platform.Connection) ([]platform.InfoItem, erro
 }
 
 func (p *Plugin) execute(connection platform.Connection, command string) ([]string, error) {
-	return p.command(connection, command).Execute()
+	cmd, err := p.command(connection, command)
+	if err != nil {
+		return nil, err
+	}
+	return cmd.Execute()
 }
 
 func (p *Plugin) mapToSshCommand(conn platform.Connection) (ssh.Connection, error) {
@@ -135,12 +142,12 @@ func (p *Plugin) mapToSshCommand(conn platform.Connection) (ssh.Connection, erro
 	}, nil
 }
 
-func (p *Plugin) command(connection platform.Connection, command string) *ssh.Command {
+func (p *Plugin) command(connection platform.Connection, command string) (*ssh.Command, error) {
 	sshConnection, err := p.mapToSshCommand(connection)
 	if err != nil {
-		return ssh.NewErrorCommand(err)
+		return nil, err
 	}
-	return p.sshClient.Command(sshConnection, command)
+	return p.sshClient.Command(sshConnection, command), nil
 }
 
 func shellQuote(value string) string {
