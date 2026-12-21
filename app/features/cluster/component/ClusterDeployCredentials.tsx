@@ -106,7 +106,7 @@ export function ClusterDeployCredentials(props: Props) {
     function renderVault() {
         return (
             <ClusterOptionsVault
-                type={vaultTypes ?? type}
+                type={vaultTypes ?? [type]}
                 label={"Vault Entry"}
                 selected={vaultId}
                 username={locked ? credential.username : undefined}

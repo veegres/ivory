@@ -4,7 +4,7 @@ import {useRouterVault} from "../../vault/api/VaultHook"
 import {VaultType} from "../../vault/api/VaultType"
 
 type Props = {
-    type: VaultType | VaultType[],
+    type: VaultType[],
     label?: string,
     selected?: string,
     username?: string,
@@ -14,7 +14,10 @@ type Props = {
 
 export function ClusterOptionsVault(props: Props) {
     const {type, onUpdate, selected, username, error = false} = props
-    const types = Array.isArray(type) ? type : [type]
+    if (type.length === 0) {
+        throw new Error("ClusterOptionsVault requires at least one vault type")
+    }
+    const types = type
     const passId = selected ?? ""
     const label = props.label ?? VaultOptions[types[0]].label
 
@@ -40,7 +43,7 @@ export function ClusterOptionsVault(props: Props) {
 
     function handleUpdate(option: Option | null) {
         const selectedType = option && query.data?.[option.key]?.type
-        onUpdate(Array.isArray(type) ? selectedType ?? types[0] : type, option?.key)
+        onUpdate(selectedType ?? types[0], option?.key)
     }
 
 }
