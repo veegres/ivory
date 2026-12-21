@@ -81,6 +81,9 @@ func (c *Command) Start() (io.Reader, error) {
 	if c.startErr != nil {
 		return nil, c.startErr
 	}
+	if c.PrivateKey != nil && len(*c.PrivateKey) != ed25519.PrivateKeySize {
+		return nil, ErrInvalidPrivateKey
+	}
 	trimmed := strings.TrimSpace(c.Command)
 	if trimmed == "" {
 		return nil, ErrCommandEmpty
@@ -92,9 +95,6 @@ func (c *Command) Start() (io.Reader, error) {
 
 	var auth []ssh.AuthMethod
 	if c.PrivateKey != nil {
-		if len(*c.PrivateKey) != ed25519.PrivateKeySize {
-			return nil, ErrInvalidPrivateKey
-		}
 		signer, err := ssh.NewSignerFromKey(*c.PrivateKey)
 		if err != nil {
 			return nil, err
