@@ -92,7 +92,7 @@ func (p *Plugin) Logs(connection platform.Connection, filePath string, tail int,
 		commandStr += "-f "
 	}
 	commandStr += "-- " + shellQuote(filePath)
-	command := p.sshClient.Command(p.mapToSshCommand(connection), commandStr)
+	command := p.command(connection, commandStr)
 	command.JobKeepAlive = false
 	return command
 }
@@ -114,13 +114,15 @@ func (p *Plugin) Info(connection platform.Connection) ([]platform.InfoItem, erro
 }
 
 func (p *Plugin) execute(connection platform.Connection, command string) ([]string, error) {
-	cmd := p.sshClient.Command(p.mapToSshCommand(connection), command)
-	return cmd.Execute()
+	return p.command(connection, command).Execute()
 }
 
-func (p *Plugin) mapToSshCommand(conn platform.Connection) ssh.Connection {
+func (p *Plugin) mapToSshCommand(conn platform.Connection) (ssh.Connection, error) {
 	var prvKey *ed25519.PrivateKey
 	if len(conn.PrivateKey) > 0 {
+		if len(conn.PrivateKey) != ed25519.PrivateKeySize {
+			return ssh.Connection{}, ssh.ErrInvalidPrivateKey
+		}
 		pk := ed25519.PrivateKey(conn.PrivateKey)
 		prvKey = &pk
 	}
@@ -130,7 +132,15 @@ func (p *Plugin) mapToSshCommand(conn platform.Connection) ssh.Connection {
 		Username:   conn.Username,
 		Password:   conn.Password,
 		PrivateKey: prvKey,
+	}, nil
+}
+
+func (p *Plugin) command(connection platform.Connection, command string) *ssh.Command {
+	sshConnection, err := p.mapToSshCommand(connection)
+	if err != nil {
+		return ssh.NewErrorCommand(err)
 	}
+	return p.sshClient.Command(sshConnection, command)
 }
 
 func shellQuote(value string) string {

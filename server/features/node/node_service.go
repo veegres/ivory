@@ -2,6 +2,7 @@ package node
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"ivory/core/config"
 	"ivory/core/service/cert"
@@ -10,6 +11,8 @@ import (
 	"ivory/plugins/keeper"
 	"ivory/plugins/platform"
 )
+
+var ErrVaultNotSsh = errors.New("vault must contain an SSH key or SSH password")
 
 // platformRegistry is the narrow view node needs of the platform plugin
 // registry: resolving one plugin by key, never registering.
@@ -141,12 +144,20 @@ func (s *Service) getPlatformVaultConnection(c PlatformVaultConnection) (platfor
 	if err != nil {
 		return platform.Connection{}, err
 	}
-	return platform.Connection{
-		Host:       c.Host,
-		Port:       c.Port,
-		Username:   cred.Username,
-		PrivateKey: []byte(cred.Secret),
-	}, nil
+	connection := platform.Connection{
+		Host:     c.Host,
+		Port:     c.Port,
+		Username: cred.Username,
+	}
+	switch cred.Type {
+	case vault.SSH_KEY:
+		connection.PrivateKey = []byte(cred.Secret)
+	case vault.SSH_PASSWORD:
+		connection.Password = cred.Secret
+	default:
+		return platform.Connection{}, ErrVaultNotSsh
+	}
+	return connection, nil
 }
 
 func (s *Service) getPlatformCredConnection(c PlatformCredConnection) platform.Connection {

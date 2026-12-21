@@ -212,7 +212,7 @@ export interface PlatformUpRequest {
 export interface DeployVaults {
     keeperId?: string,
     databaseId?: string,
-    sshKeyId: string,
+    sshVaultId: string,
 }
 
 export interface KeeperDeployRequest {

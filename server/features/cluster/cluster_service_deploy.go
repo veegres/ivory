@@ -56,7 +56,7 @@ func (s *Service) Deploy(r DeployRequest) (DeployResponse, error) {
 	}
 	// NOTE: a vault and a pair of inline credentials are two answers to one
 	// question - rather than pick one silently, say that only one was asked for
-	if cluster.Vaults.SshKeyId != nil && (r.CommonConfig.SshUser != "" || r.CommonConfig.SshPass != "") {
+	if cluster.Vaults.SshVaultId != nil && (r.CommonConfig.SshUser != "" || r.CommonConfig.SshPass != "") {
 		return DeployResponse{}, ErrSshCredentialsAmbiguous
 	}
 	if cluster.Vaults.KeeperId != nil && (r.CommonConfig.KeeperUser != "" || r.CommonConfig.KeeperPass != "") {
@@ -65,8 +65,11 @@ func (s *Service) Deploy(r DeployRequest) (DeployResponse, error) {
 	if cluster.Vaults.DatabaseId != nil && (r.CommonConfig.DbUser != "" || r.CommonConfig.DbPass != "") {
 		return DeployResponse{}, ErrDatabaseCredentialsAmbiguous
 	}
-	if cluster.Vaults.SshKeyId == nil && (r.CommonConfig.SshUser == "" || r.CommonConfig.SshPass == "") {
+	if cluster.Vaults.SshVaultId == nil && (r.CommonConfig.SshUser == "" || r.CommonConfig.SshPass == "") {
 		return DeployResponse{}, ErrSshCredentialsRequired
+	}
+	if err := s.validateSshVault(cluster.Vaults.SshVaultId); err != nil {
+		return DeployResponse{}, err
 	}
 	// NOTE: whether a deployment has keeper or database credentials at all is
 	// the user's answer, not the engine's - the template names a default
@@ -92,8 +95,9 @@ func (s *Service) Deploy(r DeployRequest) (DeployResponse, error) {
 	// the user picked is theirs and outlives the attempt either way
 	created := make([]uuid.UUID, 0, 3)
 
-	// 2. Handle SSH Key
-	if cluster.Vaults.SshKeyId == nil {
+	// 2. Use the selected SSH vault, or generate and authorize a key when
+	// credentials were supplied inline.
+	if cluster.Vaults.SshVaultId == nil {
 		logs.send("system", "generating ssh key and saving it to vault")
 		sshVault := vault.Vault{Type: vault.SSH_KEY, Username: r.CommonConfig.SshUser}
 		id, v, err := s.vaultService.Create(sshVault)
@@ -101,7 +105,7 @@ func (s *Service) Deploy(r DeployRequest) (DeployResponse, error) {
 			s.rollbackVaults(created, logs.send)
 			return DeployResponse{}, err
 		}
-		cluster.Vaults.SshKeyId = id
+		cluster.Vaults.SshVaultId = id
 		created = append(created, *id)
 		if v.Metadata == nil {
 			s.rollbackVaults(created, logs.send)
@@ -340,8 +344,8 @@ func (s *Service) deployRun(cluster Request, n DeployNode, platform node.Platfor
 		logsSend(nodeKey, "deploy failed: host not provided for node")
 		return node.DeployResultFailed
 	}
-	if cluster.Vaults.SshKeyId == nil {
-		logsSend(nodeKey, "deploy failed: ssh key id not provided for node")
+	if cluster.Vaults.SshVaultId == nil {
+		logsSend(nodeKey, "deploy failed: ssh vault id not provided for node")
 		return node.DeployResultFailed
 	}
 
@@ -412,7 +416,7 @@ func (s *Service) getNodeConnection(cluster Request, n DeployNode, platform node
 	return node.PlatformVaultConnection{
 		Host:     n.Host,
 		Port:     getPortValue(n.SshPort),
-		VaultId:  *cluster.Vaults.SshKeyId,
+		VaultId:  *cluster.Vaults.SshVaultId,
 		Platform: platform,
 	}
 }
@@ -424,6 +428,6 @@ func (s *Service) getNodeVaults(cluster Request) node.Vaults {
 	return node.Vaults{
 		KeeperId:   getVaultId(cluster.Vaults.KeeperId),
 		DatabaseId: getVaultId(cluster.Vaults.DatabaseId),
-		SshKeyId:   *cluster.Vaults.SshKeyId,
+		SshVaultId: *cluster.Vaults.SshVaultId,
 	}
 }

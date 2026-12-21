@@ -125,7 +125,7 @@ Build the `POST /api/cluster/deploy` body the way the deploy form does:
   command order and `sshPort` is 22; the template never states either. Command order is not decoration:
   Redis' and Postgres' first command is the leader the other two replicate from, and Mongo's last one
   initiates the set.
-- `clusterOptions.vaults.sshKeyId` set **and** `commonConfig.sshUser`/`sshPass` left empty — a vault and an
+- `clusterOptions.vaults.sshVaultId` set **and** `commonConfig.sshUser`/`sshPass` left empty — a vault and an
   inline pair are two answers to one question, and the server rejects both together.
 - Fill `keeperUser`/`keeperPass` and `dbUser`/`dbPass` only when the template's own `defaults` names that
   username, and use it verbatim. A template naming neither ships unauthenticated (etcd, zookeeper, mongo);

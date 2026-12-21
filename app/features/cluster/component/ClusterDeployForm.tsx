@@ -201,7 +201,8 @@ export function ClusterDeployForm(props: Props) {
                 label={"SSH"}
                 mode={sshMode}
                 credential={sshCred}
-                vaultId={options.vaults.sshKeyId}
+                vaultId={options.vaults.sshVaultId}
+                vaultTypes={[VaultType.SSH_KEY, VaultType.SSH_PASSWORD]}
                 showErrors={submitted}
                 onModeChange={setSshMode}
                 onCredentialChange={setSshCred}
@@ -295,7 +296,7 @@ export function ClusterDeployForm(props: Props) {
     // they are not needed
     function isReady() {
         return !!cluster && (!withDcs || !!dcs) && duplicates.size === 0 && complete
-            && isCredentialReady(sshMode, sshCred, options.vaults.sshKeyId)
+            && isCredentialReady(sshMode, sshCred, options.vaults.sshVaultId)
             && isCredentialReady(keeperMode, keeperCred, options.vaults.keeperId)
             && isCredentialReady(dbMode, dbCred, options.vaults.databaseId)
     }

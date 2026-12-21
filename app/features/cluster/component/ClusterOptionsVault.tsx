@@ -1,12 +1,10 @@
-import {useMemo} from "react"
-
 import {AutocompleteUuid, Option} from "../../../shared/component/autocomplete/AutocompleteUuid"
-import {getShortUuid,VaultOptions} from "../../../shared/helper/HelperUtils"
+import {getShortUuid, VaultOptions} from "../../../shared/helper/HelperUtils"
 import {useRouterVault} from "../../vault/api/VaultHook"
 import {VaultType} from "../../vault/api/VaultType"
 
 type Props = {
-    type: VaultType,
+    type: VaultType | VaultType[],
     label?: string,
     selected?: string,
     username?: string,
@@ -16,11 +14,18 @@ type Props = {
 
 export function ClusterOptionsVault(props: Props) {
     const {type, onUpdate, selected, username, error = false} = props
+    const types = Array.isArray(type) ? type : [type]
     const passId = selected ?? ""
-    const label = props.label ?? VaultOptions[type].label
+    const label = props.label ?? VaultOptions[types[0]].label
 
-    const query = useRouterVault(type)
-    const options = useMemo(handleMemoOptions, [query.data, username])
+    const query = useRouterVault(types.length === 1 ? types[0] : undefined)
+    const options = Object.entries(query.data ?? {})
+        .filter(([, value]) => types.includes(value.type) && (!username || value.username === username))
+        .map(([key, value]) => ({
+            key,
+            short: getShortUuid(key),
+            name: types.length > 1 ? `${value.username} (${VaultOptions[value.type].name})` : value.username
+        }))
 
     return (
         <AutocompleteUuid
@@ -34,16 +39,8 @@ export function ClusterOptionsVault(props: Props) {
     )
 
     function handleUpdate(option: Option | null) {
-        onUpdate(type, option?.key)
+        const selectedType = option && query.data?.[option.key]?.type
+        onUpdate(Array.isArray(type) ? selectedType ?? types[0] : type, option?.key)
     }
 
-    function handleMemoOptions(): Option[] {
-        return Object.entries(query.data ?? {})
-            .filter(([, value]) => !username || value.username === username)
-            .map(([key, value]) => ({
-                key,
-                short: getShortUuid(key),
-                name: value.username
-            }))
-    }
 }

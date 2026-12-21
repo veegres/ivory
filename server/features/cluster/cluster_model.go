@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"encoding/json"
 	"fmt"
 	"ivory/core/config"
 	"ivory/core/service/cert"
@@ -62,7 +63,23 @@ type Plugins struct {
 type Vaults struct {
 	KeeperId   *uuid.UUID `json:"keeperId"`
 	DatabaseId *uuid.UUID `json:"databaseId"`
-	SshKeyId   *uuid.UUID `json:"sshKeyId"`
+	SshVaultId *uuid.UUID `json:"sshVaultId"`
+}
+
+func (v *Vaults) UnmarshalJSON(data []byte) error {
+	type vaultsAlias Vaults
+	var decoded struct {
+		vaultsAlias
+		LegacySshKeyId *uuid.UUID `json:"sshKeyId"`
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*v = Vaults(decoded.vaultsAlias)
+	if v.SshVaultId == nil {
+		v.SshVaultId = decoded.LegacySshKeyId
+	}
+	return nil
 }
 
 type Node struct {
@@ -179,7 +196,7 @@ type RouterDeployRequest struct {
 	Parallel bool                `json:"parallel,omitempty" jsonschema:"deploy every node at once instead of in order"`
 	Platform node.PlatformPlugin `json:"platform" binding:"required,valid" jsonschema:"deployment target, e.g. docker"`
 	Nodes    []DeployNode        `json:"nodes" binding:"required,min=1,dive" jsonschema:"one entry per node: its name, host, ssh/keeper/database ports, the command that deploys it and that command's post-scripts"`
-	Options  Options             `json:"options" binding:"required" jsonschema:"keeper and database plugins, TLS flags, certificates, tags, and the vault ids holding the ssh key and the keeper/database credentials"`
+	Options  Options             `json:"options" binding:"required" jsonschema:"keeper and database plugins, TLS flags, certificates, tags, and the vault ids holding SSH credentials and keeper/database credentials"`
 }
 
 // DeployResponse reports each node's steps, keyed by node name. Getting one
@@ -327,11 +344,11 @@ func (o Options) nodeConnections(cluster string, n NodeConfig) NodeConnections {
 			},
 		}
 	}
-	if n.SshPort != nil && o.Vaults.SshKeyId != nil {
+	if n.SshPort != nil && o.Vaults.SshVaultId != nil {
 		connections.Platform = &node.PlatformVaultConnection{
 			Host:     n.Host,
 			Port:     *n.SshPort,
-			VaultId:  *o.Vaults.SshKeyId,
+			VaultId:  *o.Vaults.SshVaultId,
 			Platform: node.DefaultPlatform,
 		}
 	}

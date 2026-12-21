@@ -48,10 +48,10 @@ image, an entrypoint that ignores an env var, or a container with no shell. That
 2. `curl -s localhost:8080/api/vault` (with the bearer header from step 1, if any) → find a vault with
    `"type":3` (SSH_KEY).
    - **Found one**: its `metadata` is the public key. Confirm that key is in the target host's
-     `~/.ssh/authorized_keys`, then set its id as `clusterOptions.vaults.sshKeyId` on every deploy this run —
+     `~/.ssh/authorized_keys`, then set its id as `clusterOptions.vaults.sshVaultId` on every deploy this run —
      never type a password once a usable key exists.
    - **None found**: ask the user for an SSH username and password for the target host — never guess one. Use
-     that pair inline (`commonConfig.sshUser`/`sshPass`, leave `vaults.sshKeyId` empty) for your very **first**
+     that pair inline (`commonConfig.sshUser`/`sshPass`, leave `vaults.sshVaultId` empty) for your very **first**
      deploy only. Per the deploy's own design, Ivory generates a fresh keypair itself and authorizes it on the
      host via copy-id using that password before starting any node, then stores the generated key as a new
      SSH_KEY vault entry — you never see, choose, or create a key yourself. Once that first deploy has run
@@ -94,9 +94,9 @@ Build the `POST /api/cluster/deploy` body the way the deploy form does:
 - **One node per command.** `name`, `keeperPort`, `dbPort` come from *that command's own* `defaults` — never
   from the plugin, never from another node. `host` and `sshPort` are supplied by you; the template never
   states them.
-- SSH auth is exactly one of the two, per precondition step 2: either `clusterOptions.vaults.sshKeyId` set
+- SSH auth is exactly one of the two, per precondition step 2: either `clusterOptions.vaults.sshVaultId` set
   with `commonConfig.sshUser`/`sshPass` empty (a vault already existed, or this is your second deploy onward),
-  or `sshUser`/`sshPass` set with `sshKeyId` empty (no vault existed yet, first deploy only) — a vault and an
+  or `sshUser`/`sshPass` set with `sshVaultId` empty (no vault existed yet, first deploy only) — a vault and an
   inline pair are two answers to one question, and the server rejects both together.
 - Fill `keeperUser`/`keeperPass` and `dbUser`/`dbPass` only when the template's own `defaults` names that
   username, and use it verbatim. A template naming neither ships unauthenticated (etcd, zookeeper, mongo);

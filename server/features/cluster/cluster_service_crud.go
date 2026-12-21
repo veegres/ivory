@@ -4,6 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"ivory/clients/storage"
+	"ivory/core/service/vault"
+	"ivory/features/node"
+
+	"github.com/google/uuid"
 )
 
 func (s *Service) List() ([]Response, error) {
@@ -107,6 +111,20 @@ func (s *Service) validateWritableCluster(cluster Request) error {
 	}
 	if err := s.validateNodeNames(cluster.Nodes); err != nil {
 		return err
+	}
+	return s.validateSshVault(cluster.Vaults.SshVaultId)
+}
+
+func (s *Service) validateSshVault(id *uuid.UUID) error {
+	if id == nil {
+		return nil
+	}
+	sshVault, err := s.vaultService.Get(*id)
+	if err != nil {
+		return err
+	}
+	if sshVault.Type != vault.SSH_KEY && sshVault.Type != vault.SSH_PASSWORD {
+		return node.ErrVaultNotSsh
 	}
 	return nil
 }

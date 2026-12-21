@@ -43,8 +43,9 @@ import (
 // mcpTestRouters is the pair NewMcpServer takes, carried as one value so a
 // test passes it around the way it used to pass the features half alone.
 type mcpTestRouters struct {
-	core     *core.McpRouter
-	features *features.McpRouter
+	core       *core.McpRouter
+	features   *features.McpRouter
+	sshVaultId string
 }
 
 func createTestMcpRouter(t *testing.T) mcpTestRouters {
@@ -116,14 +117,17 @@ func createTestMcpRouter(t *testing.T) mcpTestRouters {
 		utils.NewRegistry[tools.Tool, tools.Adapter](),
 	)
 
-	sshVault := uuid.New()
+	sshVault, _, err := vaultService.Create(vault.Vault{Type: vault.SSH_KEY, Username: "root"})
+	if err != nil {
+		t.Fatalf("failed to create the test ssh vault: %v", err)
+	}
 	port := func(value int) *int { return &value }
 	if _, err := clusterService.Create(cluster.Request{
 		Name:  "prod",
 		Nodes: []cluster.NodeConfig{{Name: "pg1", Host: "10.0.0.1", SshPort: port(22), KeeperPort: port(8008), DbPort: port(5432)}},
 		Options: cluster.Options{
 			Plugins: cluster.Plugins{Keeper: "patroni_postgres", Database: "postgres"},
-			Vaults:  cluster.Vaults{SshKeyId: &sshVault},
+			Vaults:  cluster.Vaults{SshVaultId: sshVault},
 		},
 	}); err != nil {
 		t.Fatalf("failed to store the test cluster: %v", err)
@@ -133,7 +137,7 @@ func createTestMcpRouter(t *testing.T) mcpTestRouters {
 		Vault: vault.NewMcpRouter(vaultService),
 		Cert:  cert.NewMcpRouter(certService),
 	}
-	return mcpTestRouters{core: cr, features: &features.McpRouter{
+	return mcpTestRouters{core: cr, sshVaultId: sshVault.String(), features: &features.McpRouter{
 		Cluster:    cluster.NewMcpRouter(clusterService),
 		Node:       node.NewMcpRouter(nodeService),
 		Tag:        tag.NewMcpRouter(tagService),
@@ -282,7 +286,7 @@ func TestMcpSchemasAcceptIvorysOwnTypes(t *testing.T) {
 				"plugins": map[string]any{"keeper": "patroni_postgres", "database": "postgres"},
 				"tls":     map[string]any{"keeper": false, "database": false},
 				"certs":   map[string]any{},
-				"vaults":  map[string]any{"sshKeyId": "b6686f05-5beb-40c2-9d25-600fc81ea5d7"},
+				"vaults":  map[string]any{"sshVaultId": mr.sshVaultId},
 			},
 		})
 		if err != nil {
@@ -317,13 +321,13 @@ func TestMcpSchemasAcceptIvorysOwnTypes(t *testing.T) {
 		var out struct {
 			Name   string `json:"name"`
 			Vaults struct {
-				SshKeyId string `json:"sshKeyId"`
+				SshVaultId string `json:"sshVaultId"`
 			} `json:"vaults"`
 		}
 		if err := json.Unmarshal(encoded, &out); err != nil {
 			t.Fatalf("a vault id did not come back as a string: %v", err)
 		}
-		if out.Name != "prod" || out.Vaults.SshKeyId == "" {
+		if out.Name != "prod" || out.Vaults.SshVaultId == "" {
 			t.Errorf("cluster = %+v", out)
 		}
 	})

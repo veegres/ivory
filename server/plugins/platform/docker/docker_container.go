@@ -60,7 +60,7 @@ var byteSizeUnits = map[string]float64{
 }
 
 func (p *Plugin) ListContainer(connection platform.Connection) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), "docker ps -a")
+	return p.command(connection, "docker ps -a")
 }
 
 // UpContainer starts a container from the options the user wrote. The verb is
@@ -68,7 +68,7 @@ func (p *Plugin) ListContainer(connection platform.Connection) console.Command {
 // container and nothing else, so taking the executable from the command text
 // would make it a remote shell that happens to be called UpContainer.
 func (p *Plugin) UpContainer(connection platform.Connection, command []string) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), strings.Join(quoteFields(normalizeRun(command)), " "))
+	return p.command(connection, strings.Join(quoteFields(normalizeRun(command)), " "))
 }
 
 // normalizeRun puts Ivory's own "docker run" in front of the user's options.
@@ -85,25 +85,25 @@ func normalizeRun(command []string) []string {
 }
 
 func (p *Plugin) DownContainer(connection platform.Connection, name string) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), "docker rm -- "+shellQuote(name))
+	return p.command(connection, "docker rm -- "+shellQuote(name))
 }
 
 func (p *Plugin) StartContainer(connection platform.Connection, name string) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), "docker start -- "+shellQuote(name))
+	return p.command(connection, "docker start -- "+shellQuote(name))
 }
 
 func (p *Plugin) StopContainer(connection platform.Connection, name string) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), "docker stop -- "+shellQuote(name))
+	return p.command(connection, "docker stop -- "+shellQuote(name))
 }
 
 func (p *Plugin) RestartContainer(connection platform.Connection, name string) console.Command {
-	return p.sshClient.Command(p.mapToSshCommand(connection), "docker restart -- "+shellQuote(name))
+	return p.command(connection, "docker restart -- "+shellQuote(name))
 }
 
 func (p *Plugin) ExecContainer(connection platform.Connection, name string, command []string) console.Command {
 	parts := []string{"docker", "exec", "--", shellQuote(name)}
 	parts = append(parts, quoteFields(command)...)
-	return p.sshClient.Command(p.mapToSshCommand(connection), strings.Join(parts, " "))
+	return p.command(connection, strings.Join(parts, " "))
 }
 
 func (p *Plugin) LogsContainer(connection platform.Connection, name string, tail int, follow bool) console.Command {
@@ -115,7 +115,7 @@ func (p *Plugin) LogsContainer(connection platform.Connection, name string, tail
 		commandStr += "--follow "
 	}
 	commandStr += "-- " + shellQuote(name)
-	command := p.sshClient.Command(p.mapToSshCommand(connection), commandStr)
+	command := p.command(connection, commandStr)
 	command.JobKeepAlive = false
 	return command
 }

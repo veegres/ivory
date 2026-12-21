@@ -38,13 +38,13 @@ type Props = {
     template: Template,
     keeperId?: string,
     databaseId?: string,
-    sshKeyId?: string,
+    sshVaultId?: string,
     logs?: string[],
     onDeployed: (logs: string[]) => void,
 }
 
 export function ContainerKeeperDeployForm(props: Props) {
-    const {connection, plugin, cluster, node, template, keeperId, databaseId, sshKeyId, logs, onDeployed} = props
+    const {connection, plugin, cluster, node, template, keeperId, databaseId, sshVaultId, logs, onDeployed} = props
     const [index, setIndex] = useState(0)
     const [dcs, setDcs] = useState(template.defaults?.dcs ?? "")
 
@@ -78,7 +78,7 @@ export function ContainerKeeperDeployForm(props: Props) {
             <Button
                 loading={nodeDeploy.isPending}
                 onClick={handleAction}
-                disabled={portsMissing || dcsMissing || !sshKeyId || !command.command.trim()}
+                disabled={portsMissing || dcsMissing || !sshVaultId || !command.command.trim()}
             >
                 Deploy
             </Button>
@@ -108,7 +108,7 @@ export function ContainerKeeperDeployForm(props: Props) {
                         <FieldRow>
                             {withKeeperCredentials && renderVaultField("Keeper Credentials", keeperId)}
                             {withDbCredentials && renderVaultField("Database Credentials", databaseId)}
-                            {renderVaultField("SSH Credentials", sshKeyId)}
+                            {renderVaultField("SSH Credentials", sshVaultId)}
                         </FieldRow>
                         {withDcs && renderDcs()}
                     </Box>
@@ -176,7 +176,7 @@ export function ContainerKeeperDeployForm(props: Props) {
             postScripts: command.postScripts,
             keeperPort,
             dbPort,
-            vaults: {keeperId, databaseId, sshKeyId: sshKeyId ?? ""},
+            vaults: {keeperId, databaseId, sshVaultId: sshVaultId ?? ""},
         })
     }
 

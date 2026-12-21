@@ -15,6 +15,7 @@ export const TABS: VaultTabs = {
     0: {label: "DATABASE PASS", type: VaultType.DATABASE_PASSWORD},
     1: {label: "KEEPER PASS", type: VaultType.KEEPER_PASSWORD},
     2: {label: "SSH KEY", type: VaultType.SSH_KEY},
+    3: {label: "SSH PASS", type: VaultType.SSH_PASSWORD},
 }
 
 export function Vault() {

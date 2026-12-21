@@ -21,6 +21,7 @@ import (
 	"ivory/plugins/platform/docker"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/boltdb/bolt"
@@ -261,11 +262,29 @@ func TestService_Deploy_ValidationErrors(t *testing.T) {
 		s := newDeployTestService(t)
 		r := validDeployRequest()
 		id := uuid.New()
-		r.ClusterOptions.Vaults.SshKeyId = &id
+		r.ClusterOptions.Vaults.SshVaultId = &id
 
 		_, err := s.Deploy(r)
 		if !errors.Is(err, ErrSshCredentialsAmbiguous) {
 			t.Fatalf("expected ErrSshCredentialsAmbiguous, got %v", err)
+		}
+	})
+
+	t.Run("non-SSH vault cannot be saved as the ssh vault", func(t *testing.T) {
+		s, vaultService := newDeployTestServiceWithVault(t, true)
+		id, _, err := vaultService.Create(vault.Vault{
+			Type: vault.DATABASE_PASSWORD, Username: "db", Secret: "secret",
+		})
+		if err != nil {
+			t.Fatalf("failed to seed database vault: %v", err)
+		}
+		request := Request{
+			Name:    "prod",
+			Nodes:   []NodeConfig{{Name: "db1", Host: "db1"}},
+			Options: Options{Vaults: Vaults{SshVaultId: id}},
+		}
+		if err := s.validateWritableCluster(request); !errors.Is(err, node.ErrVaultNotSsh) {
+			t.Fatalf("expected ErrVaultNotSsh, got %v", err)
 		}
 	})
 
@@ -296,6 +315,46 @@ func TestService_Deploy_ValidationErrors(t *testing.T) {
 
 }
 
+func TestService_Deploy_UsesExistingSshPasswordVault(t *testing.T) {
+	s, vaultService := newDeployTestServiceWithVault(t, true)
+	id, _, err := vaultService.Create(vault.Vault{
+		Type: vault.SSH_PASSWORD, Username: "root", Secret: "ssh-password",
+	})
+	if err != nil {
+		t.Fatalf("failed to seed ssh password vault: %v", err)
+	}
+
+	request := validDeployRequest()
+	request.Nodes[0].Host = ""
+	request.CommonConfig.SshUser = ""
+	request.CommonConfig.SshPass = ""
+	request.ClusterOptions.Vaults.SshVaultId = id
+
+	response, err := s.Deploy(request)
+	if err != nil {
+		t.Fatalf("expected the deploy to continue with the selected password vault, got %v", err)
+	}
+	stored, err := s.Get(request.CommonConfig.Cluster)
+	if err != nil {
+		t.Fatalf("failed to read the registered cluster: %v", err)
+	}
+	if stored.Vaults.SshVaultId == nil || *stored.Vaults.SshVaultId != *id {
+		t.Fatalf("expected the selected SSH password vault to be stored, got %+v", stored.Vaults)
+	}
+	for _, line := range response.Logs {
+		if strings.Contains(line, "generating ssh key") || strings.Contains(line, "authorizing the generated ssh key") {
+			t.Errorf("existing SSH password vault must not trigger key generation or authorization: %q", line)
+		}
+	}
+	vaults, err := vaultService.Map(nil)
+	if err != nil {
+		t.Fatalf("failed to list vaults: %v", err)
+	}
+	if len(vaults) != 2 {
+		t.Errorf("expected only the selected ssh password and newly entered database vault, got %d vaults", len(vaults))
+	}
+}
+
 func TestService_deployRun(t *testing.T) {
 	s := &Service{}
 
@@ -316,7 +375,7 @@ func TestService_deployRun(t *testing.T) {
 		var logs []string
 		logsSend := func(ctx string, msg string) { logs = append(logs, ctx+" | "+msg) }
 
-		cluster := Request{Options: Options{Vaults: Vaults{SshKeyId: nil}}}
+		cluster := Request{Options: Options{Vaults: Vaults{SshVaultId: nil}}}
 		result := s.deployRun(cluster, DeployNode{NodeConfig: NodeConfig{Name: "db-1", Host: "db1"}}, platform.Docker, "", logsSend)
 		if result != node.DeployResultFailed {
 			t.Fatalf("expected deployRun to fail without an ssh key vault id")
@@ -344,19 +403,19 @@ func TestGetVaultId(t *testing.T) {
 
 func TestService_getNodeVaults(t *testing.T) {
 	s := &Service{}
-	sshKeyId, databaseId := uuid.New(), uuid.New()
+	sshVaultId, databaseId := uuid.New(), uuid.New()
 
 	t.Run("each vault is carried through as chosen", func(t *testing.T) {
 		keeperId := uuid.New()
-		cluster := Request{Options: Options{Vaults: Vaults{KeeperId: &keeperId, DatabaseId: &databaseId, SshKeyId: &sshKeyId}}}
+		cluster := Request{Options: Options{Vaults: Vaults{KeeperId: &keeperId, DatabaseId: &databaseId, SshVaultId: &sshVaultId}}}
 		got := s.getNodeVaults(cluster)
-		if got.KeeperId != keeperId || got.DatabaseId != databaseId || got.SshKeyId != sshKeyId {
+		if got.KeeperId != keeperId || got.DatabaseId != databaseId || got.SshVaultId != sshVaultId {
 			t.Errorf("expected every vault to carry through, got %+v", got)
 		}
 	})
 
 	t.Run("a missing keeper vault is never taken from the database one", func(t *testing.T) {
-		cluster := Request{Options: Options{Vaults: Vaults{DatabaseId: &databaseId, SshKeyId: &sshKeyId}}}
+		cluster := Request{Options: Options{Vaults: Vaults{DatabaseId: &databaseId, SshVaultId: &sshVaultId}}}
 		if got := s.getNodeVaults(cluster); got.KeeperId != uuid.Nil {
 			t.Errorf("expected no keeper vault, got %v", got.KeeperId)
 		}
@@ -392,10 +451,10 @@ func TestService_isHalfCredential(t *testing.T) {
 // command and connection details.
 func TestService_mapDeployRequest(t *testing.T) {
 	s := &Service{}
-	sshKeyId := uuid.New()
+	sshVaultId := uuid.New()
 	cluster := Request{
 		Name:    "test-cluster",
-		Options: Options{Plugins: Plugins{Keeper: node.KeeperPlugin(keeper.PATRONI_POSTGRES)}, Vaults: Vaults{SshKeyId: &sshKeyId}},
+		Options: Options{Plugins: Plugins{Keeper: node.KeeperPlugin(keeper.PATRONI_POSTGRES)}, Vaults: Vaults{SshVaultId: &sshVaultId}},
 	}
 
 	t.Run("carries the node's own command, ports and defaults", func(t *testing.T) {
@@ -498,7 +557,7 @@ func TestService_Deploy_RegistersClusterBeforeDeploying(t *testing.T) {
 	if len(stored.Nodes) != len(r.Nodes) {
 		t.Errorf("expected every configured node to be registered, got %d of %d", len(stored.Nodes), len(r.Nodes))
 	}
-	if stored.Vaults.SshKeyId == nil {
+	if stored.Vaults.SshVaultId == nil {
 		t.Error("the cluster must keep the ssh vault it was deployed with")
 	}
 

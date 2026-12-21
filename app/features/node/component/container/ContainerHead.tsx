@@ -44,7 +44,7 @@ export function ContainerHead(props: Props) {
                         node={name}
                         keeperId={activeCluster.vaults.keeperId}
                         databaseId={activeCluster.vaults.databaseId}
-                        sshKeyId={activeCluster.vaults.sshKeyId}
+                        sshVaultId={activeCluster.vaults.sshVaultId}
                     />
                 )}
                 <AlertButton

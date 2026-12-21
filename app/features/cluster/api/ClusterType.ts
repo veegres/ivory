@@ -53,7 +53,7 @@ export interface Tls {
 export interface Vaults {
     keeperId?: string,
     databaseId?: string,
-    sshKeyId?: string,
+    sshVaultId?: string,
 }
 
 export interface Overview {
