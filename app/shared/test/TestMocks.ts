@@ -100,7 +100,7 @@ export function createMockCluster(overrides: Partial<Cluster> = {}): Cluster {
         nodes: [{name: "node1", host: "localhost", keeperPort: 8008}],
         tls: {keeper: false, database: false},
         certs: {},
-        vaults: {sshKeyId: "00000000-0000-0000-0000-000000000000"},
+        vaults: {sshVaultId: "00000000-0000-0000-0000-000000000000"},
         tags: [],
         ...overrides,
     }

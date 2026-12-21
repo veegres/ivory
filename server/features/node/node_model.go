@@ -191,7 +191,7 @@ type PlatformUpRequest struct {
 type Vaults struct {
 	KeeperId   uuid.UUID `json:"keeperId"`
 	DatabaseId uuid.UUID `json:"databaseId"`
-	SshKeyId   uuid.UUID `json:"sshKeyId" binding:"required"`
+	SshVaultId uuid.UUID `json:"sshVaultId" binding:"required"`
 }
 
 // PlatformExecRequest runs a command inside the named deployment; Command is

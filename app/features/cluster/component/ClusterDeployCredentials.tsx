@@ -36,6 +36,7 @@ type Props = {
     mode: CredentialMode,
     credential: Credential,
     vaultId?: string,
+    vaultTypes?: VaultType[],
     locked?: boolean,
     optional?: boolean,
     showErrors: boolean,
@@ -45,7 +46,7 @@ type Props = {
 }
 
 export function ClusterDeployCredentials(props: Props) {
-    const {type, label, mode, credential, vaultId, locked = false, optional = false, showErrors} = props
+    const {type, label, mode, credential, vaultId, vaultTypes, locked = false, optional = false, showErrors} = props
     const {onModeChange, onCredentialChange, onVaultChange} = props
 
     return (
@@ -105,7 +106,7 @@ export function ClusterDeployCredentials(props: Props) {
     function renderVault() {
         return (
             <ClusterOptionsVault
-                type={type}
+                type={vaultTypes ?? type}
                 label={"Vault Entry"}
                 selected={vaultId}
                 username={locked ? credential.username : undefined}

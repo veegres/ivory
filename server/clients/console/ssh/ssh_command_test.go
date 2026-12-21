@@ -64,11 +64,11 @@ func TestCommand_Errors(t *testing.T) {
 
 	t.Run("invalid private key", func(t *testing.T) {
 		invalidConn := conn
-		invalidKey := ed25519.PrivateKey(make([]byte, 64))
+		invalidKey := ed25519.PrivateKey(make([]byte, 3))
 		invalidConn.PrivateKey = &invalidKey
 		_, err := client.Command(invalidConn, "ls").Execute()
-		if err == nil {
-			t.Error("expected error for invalid private key, got nil")
+		if !errors.Is(err, ErrInvalidPrivateKey) {
+			t.Errorf("expected ErrInvalidPrivateKey, got %v", err)
 		}
 	})
 

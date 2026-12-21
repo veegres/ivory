@@ -75,7 +75,7 @@ export const VaultOptions: { [key in VaultType]: EnumOptions } = {
     [VaultType.DATABASE_PASSWORD]: {name: "DATABASE_PASSWORD", label: "Database Credentials", icon: <DnsTwoTone/>, key: "databaseId"},
     [VaultType.KEEPER_PASSWORD]: {name: "KEEPER_PASSWORD", label: "Keeper Credentials", icon: <HeartBrokenTwoTone/>, key: "keeperId"},
     [VaultType.SSH_PASSWORD]: {name: "SSH_PASSWORD", label: "SSH Credentials", icon: <LockTwoTone/>, key: "sshVaultId"},
-    [VaultType.SSH_KEY]: {name: "SSH_KEY", label: "SSH Key", icon: <KeyTwoTone/>, key: "sshKeyId"},
+    [VaultType.SSH_KEY]: {name: "SSH_KEY", label: "SSH Credentials", icon: <KeyTwoTone/>, key: "sshVaultId"},
 }
 
 // DbModel classifies a plugin by the data model it exposes (OLTP, OLAP, ...),
@@ -188,7 +188,7 @@ export function getQueryConnection(options: Options, host: string, port?: number
 }
 
 export function getPlatformConnection(options: Options, host: string, port?: number): PlatformVaultConnection | undefined {
-    const vaultId = options.vaults.sshKeyId
+    const vaultId = options.vaults.sshVaultId
     if (!port || !vaultId) return
     return {host, port, vaultId}
 }

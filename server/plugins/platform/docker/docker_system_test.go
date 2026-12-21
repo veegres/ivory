@@ -1,12 +1,38 @@
 package docker
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"ivory/clients/console/ssh"
 	"ivory/plugins/platform"
 	"strings"
 	"testing"
 )
+
+func TestMapToSshCommandRejectsWrongLengthPrivateKey(t *testing.T) {
+	adapter := NewPlugin(ssh.NewClient())
+
+	passwordConnection, err := adapter.mapToSshCommand(platform.Connection{
+		Username: "root",
+		Password: "ssh-password",
+	})
+	if err != nil {
+		t.Fatalf("expected password authentication to map, got %v", err)
+	}
+	if passwordConnection.Username != "root" || passwordConnection.Password != "ssh-password" || passwordConnection.PrivateKey != nil {
+		t.Fatalf("expected password-only SSH credentials, got %+v", passwordConnection)
+	}
+
+	_, err = adapter.mapToSshCommand(platform.Connection{PrivateKey: []byte("short")})
+	if !errors.Is(err, ssh.ErrInvalidPrivateKey) {
+		t.Fatalf("expected ErrInvalidPrivateKey, got %v", err)
+	}
+
+	_, err = adapter.mapToSshCommand(platform.Connection{PrivateKey: make([]byte, ed25519.PrivateKeySize)})
+	if err != nil {
+		t.Fatalf("expected a correctly sized key to map, got %v", err)
+	}
+}
 
 func TestParseMetrics(t *testing.T) {
 	output := `__IVORY_CPU__

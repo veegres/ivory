@@ -324,7 +324,7 @@ func TestService_KeeperDeployReportsEachStep(t *testing.T) {
 				Command:     "-d --name {{name}} etcd",
 				PostScripts: test.postScripts,
 				Connection:  PlatformVaultConnection{Host: "host1", Port: 22, VaultId: *key},
-				Vaults:      Vaults{SshKeyId: *key},
+				Vaults:      Vaults{SshVaultId: *key},
 			})
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)

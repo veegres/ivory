@@ -249,14 +249,42 @@ func TestServiceGetPlatformVaultConnection(t *testing.T) {
 	if errCreate != nil {
 		t.Fatalf("failed to seed ssh key vault: %v", errCreate)
 	}
+	password, _, errCreate := vaultService.Create(vault.Vault{Type: vault.SSH_PASSWORD, Username: "root", Secret: "ssh-password"})
+	if errCreate != nil {
+		t.Fatalf("failed to seed ssh password vault: %v", errCreate)
+	}
+	database, _, errCreate := vaultService.Create(vault.Vault{Type: vault.DATABASE_PASSWORD, Username: "db", Secret: "db-password"})
+	if errCreate != nil {
+		t.Fatalf("failed to seed database vault: %v", errCreate)
+	}
 
-	t.Run("valid vault id resolves the connection", func(t *testing.T) {
+	t.Run("SSH_KEY resolves a private key", func(t *testing.T) {
 		conn, err := s.getPlatformVaultConnection(PlatformVaultConnection{Host: "h", Port: 22, VaultId: *key})
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
 		if conn.Username != "root" {
 			t.Fatalf("expected username 'root', got %q", conn.Username)
+		}
+		if len(conn.PrivateKey) == 0 || conn.Password != "" {
+			t.Fatalf("expected only a private key, got %+v", conn)
+		}
+	})
+
+	t.Run("SSH_PASSWORD resolves a password", func(t *testing.T) {
+		conn, err := s.getPlatformVaultConnection(PlatformVaultConnection{Host: "h", Port: 22, VaultId: *password})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if conn.Username != "root" || conn.Password != "ssh-password" || len(conn.PrivateKey) != 0 {
+			t.Fatalf("expected password authentication, got %+v", conn)
+		}
+	})
+
+	t.Run("non-SSH vault returns ErrVaultNotSsh", func(t *testing.T) {
+		_, err := s.getPlatformVaultConnection(PlatformVaultConnection{Host: "h", Port: 22, VaultId: *database})
+		if err != ErrVaultNotSsh {
+			t.Fatalf("expected ErrVaultNotSsh, got %v", err)
 		}
 	})
 

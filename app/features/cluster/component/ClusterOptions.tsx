@@ -35,7 +35,7 @@ export const ClusterOptions = memo(function ClusterOptions(props: Props) {
             <ClusterOptionsPlugins plugins={plugins} onUpdate={handlePluginsUpdate} disabled={disablePlugins}/>
             <Box sx={SX.field}><ClusterOptionsVault type={VaultType.DATABASE_PASSWORD} selected={vaults.databaseId} onUpdate={handleVaultUpdate}/></Box>
             <Box sx={SX.field}><ClusterOptionsVault type={VaultType.KEEPER_PASSWORD} selected={vaults.keeperId} onUpdate={handleVaultUpdate}/></Box>
-            <Box sx={SX.field}><ClusterOptionsVault type={VaultType.SSH_KEY} selected={vaults.sshKeyId} onUpdate={handleVaultUpdate}/></Box>
+            <Box sx={SX.field}><ClusterOptionsVault type={[VaultType.SSH_KEY, VaultType.SSH_PASSWORD]} selected={vaults.sshVaultId} onUpdate={handleVaultUpdate}/></Box>
             <Box sx={[SX.field, SX.tls]}>
                 <FieldLabel>TLS</FieldLabel>
                 <ToggleButtonGroup fullWidth>

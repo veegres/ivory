@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"encoding/json"
 	"ivory/core/service/cert"
 	"ivory/core/utils"
 	"ivory/features/node"
@@ -12,6 +13,25 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"github.com/google/uuid"
 )
+
+func TestResponseUnmarshalLegacySshKeyId(t *testing.T) {
+	const id = "b6686f05-5beb-40c2-9d25-600fc81ea5d7"
+	var response Response
+	if err := json.Unmarshal([]byte(`{"name":"prod","vaults":{"sshKeyId":"`+id+`"}}`), &response); err != nil {
+		t.Fatalf("failed to unmarshal legacy cluster: %v", err)
+	}
+	if response.Vaults.SshVaultId == nil || response.Vaults.SshVaultId.String() != id {
+		t.Fatalf("legacy sshKeyId was not loaded into SshVaultId: %+v", response.Vaults)
+	}
+
+	encoded, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("failed to marshal current cluster: %v", err)
+	}
+	if strings.Contains(string(encoded), `"sshKeyId"`) || !strings.Contains(string(encoded), `"sshVaultId"`) {
+		t.Fatalf("expected only the current sshVaultId key, got %s", encoded)
+	}
+}
 
 // TestWithNodeNamesDisambiguatesSharedHosts covers a cluster stored before
 // node names existed whose nodes all sit on one VM. Defaulting every name to
@@ -264,7 +284,7 @@ func TestOptionsNodeConnections(t *testing.T) {
 		Plugins: Plugins{Keeper: keeper.PATRONI_POSTGRES, Database: database.POSTGRES},
 		Tls:     Tls{Keeper: true},
 		Certs:   cert.Certs{ClientCAId: &ca},
-		Vaults:  Vaults{KeeperId: &keeperVault, DatabaseId: &dbVault, SshKeyId: &sshVault},
+		Vaults:  Vaults{KeeperId: &keeperVault, DatabaseId: &dbVault, SshVaultId: &sshVault},
 	}
 	full := NodeConfig{Name: "pg1", Host: "10.0.0.1", SshPort: port(22), KeeperPort: port(8008), DbPort: port(5432)}
 
@@ -290,7 +310,7 @@ func TestOptionsNodeConnections(t *testing.T) {
 
 	t.Run("a missing port or ssh vault leaves that half out", func(t *testing.T) {
 		bare := options
-		bare.Vaults.SshKeyId = nil
+		bare.Vaults.SshVaultId = nil
 		c := bare.nodeConnections("prod", NodeConfig{Name: "pg1", Host: "10.0.0.1", SshPort: port(22)})
 		if c.Keeper != nil || c.Platform != nil || c.Database != nil {
 			t.Errorf("expected nothing resolvable, got %+v", c)

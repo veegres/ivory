@@ -140,7 +140,7 @@ So the usual flow is two steps, exactly as the UI does it:
 1. ivory_cluster_get { "name": "prod" }
    -> nodes[{name, host, sshPort, keeperPort, dbPort}],
       plugins{keeper, database}, tls, certs,
-      vaults{keeperId, databaseId, sshKeyId}
+      vaults{keeperId, databaseId, sshVaultId}
 
 2. ivory_keeper_node_list {
      "host": "10.0.0.1", "port": 8008,
@@ -207,7 +207,7 @@ each node's `keeper.key`. Patroni does not accept a host there. Send a switchove
 | `ivory_container_keeper_deploy` — deploy one node of a cluster | `manage.node.platform.container` |
 
 System and container tools take a `PlatformVaultConnection` (`host`, `port`, `vaultId`, `platform`) — the
-ssh port and the cluster's `vaults.sshKeyId` from `ivory_cluster_get`. Metrics are counters, not
+ssh port and the cluster's `vaults.sshVaultId` from `ivory_cluster_get`. Metrics are counters, not
 percentages: call twice and take the difference. Log tools return a bounded tail (100 lines unless `tail`
 says otherwise) rather than a live stream, and report a failure to read the log in `notes` beside the
 lines, because the underlying stream pushes its problems as messages rather than returning an error.

@@ -49,7 +49,7 @@ func TestRequestBinding(t *testing.T) {
 	connection := func() PlatformVaultConnection {
 		return PlatformVaultConnection{Host: "db1", Port: 22, VaultId: uuid.New()}
 	}
-	vaults := Vaults{SshKeyId: uuid.New()}
+	vaults := Vaults{SshVaultId: uuid.New()}
 
 	tests := []struct {
 		name    string
@@ -67,7 +67,7 @@ func TestRequestBinding(t *testing.T) {
 		{name: "logs need a path", request: &PlatformLogsRequest{Connection: connection()}, want: "'PlatformLogsRequest.Path' Error:Field validation for 'Path' failed on the 'required' tag"},
 		{name: "logs tail is not negative", request: &PlatformLogsRequest{Connection: connection(), Path: "/var/log", Tail: -1}, want: "'PlatformLogsRequest.Tail' Error:Field validation for 'Tail' failed on the 'min' tag"},
 		{name: "up needs a command", request: &PlatformUpRequest{Connection: connection(), Vaults: vaults, Command: " "}, want: "'PlatformUpRequest.Command' Error:Field validation for 'Command' failed on the 'notblank' tag"},
-		{name: "up needs an ssh vault", request: &PlatformUpRequest{Connection: connection(), Command: "-d img"}, want: "'PlatformUpRequest.Vaults.SshKeyId' Error:Field validation for 'SshKeyId' failed on the 'required' tag"},
+		{name: "up needs an ssh vault", request: &PlatformUpRequest{Connection: connection(), Command: "-d img"}, want: "'PlatformUpRequest.Vaults.SshVaultId' Error:Field validation for 'SshVaultId' failed on the 'required' tag"},
 		{name: "copy id needs a public key", request: &PlatformCopyIdRequest{PlatformCredConnection: PlatformCredConnection{Host: "db1", Port: 22, Username: "root", Password: "x", Platform: platform.Docker}}, want: "'PlatformCopyIdRequest.PublicKey' Error:Field validation for 'PublicKey' failed on the 'required' tag"},
 		{
 			name:    "keeper deploy states both ports",

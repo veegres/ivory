@@ -21,6 +21,7 @@ import (
 var ErrCommandEmpty = errors.New("command cannot be empty")
 var ErrHostEmpty = errors.New("vm host cannot be empty")
 var ErrPasswordOrKey = errors.New("cannot use both private key and password")
+var ErrInvalidPrivateKey = errors.New("private key has invalid length")
 var ErrRequestPtyFailed = errors.New("request for PTY failed")
 var ErrStdoutPipeFailed = errors.New("stdout pipe failed")
 var ErrStartCommandFailed = errors.New("start command failed")
@@ -45,9 +46,10 @@ type Command struct {
 	JobPersist   bool
 	JobKeepAlive bool
 
-	client  *ssh.Client
-	session *ssh.Session
-	Dial    func(network, addr string, config *ssh.ClientConfig) (*ssh.Client, error)
+	client   *ssh.Client
+	session  *ssh.Session
+	Dial     func(network, addr string, config *ssh.ClientConfig) (*ssh.Client, error)
+	startErr error
 }
 
 // Id hashes the command rather than embedding it, exactly as its shell
@@ -70,7 +72,15 @@ func (c *Command) KeepAlive() bool {
 	return c.JobKeepAlive
 }
 
+// NewErrorCommand returns a command that reports err when started.
+func NewErrorCommand(err error) *Command {
+	return &Command{startErr: err}
+}
+
 func (c *Command) Start() (io.Reader, error) {
+	if c.startErr != nil {
+		return nil, c.startErr
+	}
 	trimmed := strings.TrimSpace(c.Command)
 	if trimmed == "" {
 		return nil, ErrCommandEmpty
@@ -82,6 +92,9 @@ func (c *Command) Start() (io.Reader, error) {
 
 	var auth []ssh.AuthMethod
 	if c.PrivateKey != nil {
+		if len(*c.PrivateKey) != ed25519.PrivateKeySize {
+			return nil, ErrInvalidPrivateKey
+		}
 		signer, err := ssh.NewSignerFromKey(*c.PrivateKey)
 		if err != nil {
 			return nil, err

@@ -28,7 +28,7 @@ export function OverviewActionInfo(props: Props) {
 
     function handleClusterItemsMemo() {
         return [
-            {...VaultOptions[VaultType.SSH_KEY], active: !!cluster.vaults.sshKeyId},
+            {...VaultOptions[VaultType.SSH_KEY], active: !!cluster.vaults.sshVaultId},
             {...VaultOptions[VaultType.KEEPER_PASSWORD], active: !!cluster.vaults.keeperId},
             {...VaultOptions[VaultType.DATABASE_PASSWORD], active: !!cluster.vaults.databaseId},
             {...CertOptions[CertType.CLIENT_CA], active: !!cluster.certs.clientCAId},

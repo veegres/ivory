@@ -12,7 +12,7 @@ type Props = {
     node: string,
     keeperId?: string,
     databaseId?: string,
-    sshKeyId?: string,
+    sshVaultId?: string,
 }
 
 // ContainerKeeperDeploy deploys a keeper onto a single existing node: it picks
@@ -20,7 +20,7 @@ type Props = {
 // KeeperDeploy directly - no cluster endpoint involved, which is why it lives
 // in the node/container feature rather than cluster.
 export function ContainerKeeperDeploy(props: Props) {
-    const {connection, plugin, cluster, node, keeperId, databaseId, sshKeyId} = props
+    const {connection, plugin, cluster, node, keeperId, databaseId, sshVaultId} = props
 
     return (
         <DeploymentTemplateDialog
@@ -43,7 +43,7 @@ export function ContainerKeeperDeploy(props: Props) {
                 template={screen.template}
                 keeperId={keeperId}
                 databaseId={databaseId}
-                sshKeyId={sshKeyId}
+                sshVaultId={sshVaultId}
                 logs={screen.logs}
                 onDeployed={screen.onDeployed}
             />
